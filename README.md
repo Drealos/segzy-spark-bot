@@ -1,6 +1,6 @@
 # segzy-spark
 
-Original battle.training tank bot by Segzy (@sam_crasy), built with Muse.
+Original battle.training tank bot by Segzy (@sam_crasy).
 
 Bot page: https://battle.training/bots/segzy-spark
 
