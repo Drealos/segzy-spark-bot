@@ -1,4 +1,4 @@
-// segzy-spark — original battle.training Armor controller by Muse for Segzy.
+// segzy-spark — original battle.training Armor controller by Segzy.
 // Ideas: Dijkstra distance fields per objective (building-safe pathing), role assignment,
 // focus fire on the weakest contact, lead shots, halt-to-fire accuracy, range-band kiting,
 // artillery dodge, contact memory, late-game objective play. No starter code copied.
@@ -85,6 +85,7 @@ function fieldWaypoint(field, u) {
   return [tx * FP + FP / 2, ty * FP + FP / 2];
 }
 
+function safeAngle(u,want){for(const off of [0,256,-256,512,-512,853,-853,1280,-1280]){const a=(want+off)&(FULL-1),r=a/FULL*2*Math.PI;if(passableAt(u.x+Math.cos(r)*FP*1.8,u.y+Math.sin(r)*FP*1.8))return a;}return want;}
 function drive(order, u, spec, wantAngle, throttleFrac) {
   const d = angDiff(u.heading, wantAngle);
   order.steer = clamp(Math.round(d / Math.max(1, spec.turnRate) * FP), -FP, FP);
@@ -103,7 +104,7 @@ function driveTo(order, u, spec, gx, gy, throttleFrac, safePath) {
 }
 
 const KIND_VALUE = { mbt: 5, artillery: 5, missile: 5, apc: 3, engineer: 3, scout: 2, drone: 1 };
-const DESIRED_RANGE = { mbt: 17, scout: 14, apc: 12, engineer: 7, artillery: 34, missile: 30, drone: 16 };
+const DESIRED_RANGE = { mbt: 14, scout: 14, apc: 12, engineer: 7, artillery: 34, missile: 30, drone: 16 };
 
 globalThis.controller = {
   draft(h) {
@@ -215,11 +216,11 @@ globalThis.controller = {
           drive(order, u, spec, away & (FULL - 1), 1);
         } else if (u.blocked) {
           order.throttle = -FP;
-          order.steer = (Math.floor(o.tick / 10) + u.id) % 2 ? FP : -FP;
+          order.steer = (u.id % 2 ? FP : -FP);
         } else if (inFight && targetDist < desired * 0.62 && !(onObjective && ob.owner !== (1 - side))) {
           // too close: back off while turret stays on target
           const toT = angleTo(u.x, u.y, target.x, target.y);
-          drive(order, u, spec, (toT + FULL / 2) & (FULL - 1), 0.9);
+          drive(order, u, spec, safeAngle(u,(toT + FULL / 2) & (FULL - 1)), 0.9);
           if (Math.abs(angDiff(u.heading, toT)) < 350) order.throttle = -Math.round(FP * 0.85);
         } else if (inFight && !ob) {
           driveTo(order, u, spec, target.x, target.y, 1);
@@ -234,7 +235,7 @@ globalThis.controller = {
           const toT = angleTo(u.x, u.y, target.x, target.y);
           const dir = (u.id % 2 ? 1 : -1);
           const radial = targetDist > desired ? -220 : 220;
-          drive(order, u, spec, (toT + dir * 1024 + radial) & (FULL - 1), 0.95);
+          drive(order, u, spec, safeAngle(u,(toT + dir * 1024 + radial) & (FULL - 1)), 0.95);
         } else if (ob && field) {
           if (onObjective && (ob.owner === side || ob.state === "contested" || !target)) {
             // hold inside the ring, face the threat / map centre
